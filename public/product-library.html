@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>龙时汇达 - 产品库</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; }
+        .header { background: #1890ff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; }
+        .nav { background: white; padding: 0 30px; border-bottom: 1px solid #e8e8e8; }
+        .nav a { display: inline-block; padding: 15px 20px; color: #666; text-decoration: none; }
+        .nav a:hover, .nav a.active { color: #1890ff; border-bottom: 2px solid #1890ff; }
+        .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+        .toolbar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .toolbar input, .toolbar select { padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; }
+        .toolbar button { padding: 8px 16px; background: #1890ff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e8e8e8; }
+        th { background: #fafafa; font-weight: 500; color: #666; }
+        tr:hover { background: #f5f5f5; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; background: #e6f7ff; color: #1890ff; }
+        .btn { padding: 4px 12px; border: 1px solid #d9d9d9; background: white; border-radius: 4px; cursor: pointer; }
+        .loading { text-align: center; padding: 50px; color: #999; }
+        .error { text-align: center; padding: 50px; color: #f5222d; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏭 龙时汇达ERP系统</h1>
+        <span>产品库模块 v1.0</span>
+    </div>
+    <div class="nav">
+        <a href="/">🏠 首页</a>
+        <a href="/product-library.html" class="active">📦 产品库</a>
+        <a href="/customers.html">👥 客户管理</a>
+        <a href="/sales-full.html">💰 销售管理</a>
+        <a href="/production-full.html">🏭 生产管理</a>
+        <a href="/warehouse-full.html">📦 仓库管理</a>
+    </div>
+    <div class="container">
+        <div class="toolbar">
+            <input type="text" id="searchInput" placeholder="搜索产品名称或编码...">
+            <select id="categoryFilter">
+                <option value="">全部分类</option>
+                <option value="金属制品">金属制品</option>
+                <option value="木质制品">木质制品</option>
+                <option value="海鲜池">海鲜池</option>
+            </select>
+            <button onclick="loadProducts()">🔍 查询</button>
+            <button onclick="window.location.href='product-form.html'">➕ 新建产品</button>
+            <button onclick="exportProducts()">📥 导出Excel</button>
+            <button onclick="document.getElementById('importFile').click()">📤 导入Excel</button>
+            <input type="file" id="importFile" accept=".xlsx" style="display:none" onchange="importProducts(this)">
+        </div>
+        <div id="productTable"><div class="loading">加载中...</div></div>
+    </div>
+
+    <script>
+        // 直接加载产品
+        fetch('/api/products')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.data && data.data.products) {
+                    const products = data.data.products;
+                    let html = '<table><thead><tr><th>编码</th><th>名称</th><th>分类</th><th>类型</th><th>价格</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+                    
+                    products.forEach(p => {
+                        const price = p.businessView && p.businessView.referencePrice ? 
+                            `¥${p.businessView.referencePrice.min}-${p.businessView.referencePrice.max}` : '-';
+                        html += `<tr>
+                            <td>${p.code}</td>
+                            <td><strong>${p.name}</strong></td>
+                            <td>${p.category}</td>
+                            <td><span class="tag">${p.type}</span></td>
+                            <td style="color:#f5222d;font-weight:bold;">${price}</td>
+                            <td><span class="tag">${p.status}</span></td>
+                            <td><button class="btn" onclick="window.open('product-detail.html?id=${p._id}', '_blank')">查看</button></td>
+                        </tr>`;
+                    });
+                    
+                    html += '</tbody></table>';
+                    document.getElementById('productTable').innerHTML = html;
+                } else {
+                    document.getElementById('productTable').innerHTML = '<div class="error">暂无数据</div>';
+                }
+            })
+            .catch(err => {
+                document.getElementById('productTable').innerHTML = '<div class="error">加载失败: ' + err.message + '</div>';
+            });
+
+        function loadProducts() {
+            const keyword = document.getElementById('searchInput').value;
+            const category = document.getElementById('categoryFilter').value;
+            
+            let url = '/api/products';
+            if (keyword || category) {
+                url += '?';
+                if (keyword) url += 'keyword=' + encodeURIComponent(keyword) + '&';
+                if (category) url += 'category=' + encodeURIComponent(category);
+            }
+            
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.data && data.data.products) {
+                        const products = data.data.products;
+                        let html = '<table><thead><tr><th>编码</th><th>名称</th><th>分类</th><th>类型</th><th>价格</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+                        
+                        products.forEach(p => {
+                            const price = p.businessView && p.businessView.referencePrice ? 
+                                `¥${p.businessView.referencePrice.min}-${p.businessView.referencePrice.max}` : '-';
+                            html += `<tr>
+                                <td>${p.code}</td>
+                                <td><strong>${p.name}</strong></td>
+                                <td>${p.category}</td>
+                                <td><span class="tag">${p.type}</span></td>
+                                <td style="color:#f5222d;font-weight:bold;">${price}</td>
+                                <td><span class="tag">${p.status}</span></td>
+                                <td><button class="btn" onclick="window.open('product-detail.html?id=${p._id}', '_blank')">查看</button></td>
+                            </tr>`;
+                        });
+                        
+                        html += '</tbody></table>';
+                        document.getElementById('productTable').innerHTML = html;
+                    } else {
+                        document.getElementById('productTable').innerHTML = '<div class="error">暂无数据</div>';
+                    }
+                });
+        }
+
+        // 导出产品
+        function exportProducts() {
+            window.open('/api/products/export/products', '_blank');
+        }
+
+        // 导入产品
+        function importProducts(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('/api/products/import/products', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('导入成功！');
+                    loadProducts();
+                } else {
+                    alert('导入失败: ' + data.message);
+                }
+            })
+            .catch(err => {
+                alert('导入失败: ' + err.message);
+            });
+            
+            input.value = '';
+        }
+    </script>
+</body>
+</html>

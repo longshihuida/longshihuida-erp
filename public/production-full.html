@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>龙时汇达 - 生产管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; }
+        .header { background: #1890ff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .nav { background: white; padding: 0 30px; border-bottom: 1px solid #e8e8e8; }
+        .nav a { display: inline-block; padding: 15px 20px; color: #666; text-decoration: none; }
+        .nav a:hover, .nav a.active { color: #1890ff; border-bottom: 2px solid #1890ff; }
+        .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .toolbar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .toolbar input, .toolbar select { padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; }
+        .toolbar button { padding: 8px 16px; background: #1890ff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .toolbar button:hover { background: #40a9ff; }
+        .btn-success { background: #52c41a !important; }
+        .btn-warning { background: #faad14 !important; }
+        .btn-danger { background: #ff4d4f !important; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e8e8e8; }
+        th { background: #fafafa; font-weight: 500; color: #666; }
+        tr:hover { background: #f5f5f5; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+        .tag-waiting { background: #e6f7ff; color: #1890ff; }
+        .tag-producing { background: #fff7e6; color: #fa8c16; }
+        .tag-completed { background: #f6ffed; color: #52c41a; }
+        .btn { padding: 4px 12px; border: 1px solid #d9d9d9; background: white; border-radius: 4px; cursor: pointer; margin-right: 5px; }
+        .btn:hover { border-color: #1890ff; color: #1890ff; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #e8e8e8; }
+        .tab { padding: 10px 20px; cursor: pointer; border-bottom: 2px solid transparent; }
+        .tab.active { color: #1890ff; border-bottom-color: #1890ff; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { background: white; width: 90%; max-width: 800px; margin: 50px auto; border-radius: 8px; max-height: 80vh; overflow-y: auto; }
+        .modal-header { padding: 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 20px; }
+        .modal-footer { padding: 20px; border-top: 1px solid #e8e8e8; text-align: right; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; }
+        .form-group textarea { min-height: 80px; resize: vertical; }
+        .close-btn { font-size: 24px; cursor: pointer; color: #999; }
+        .close-btn:hover { color: #666; }
+        .loading { text-align: center; padding: 50px; color: #999; }
+        .empty { text-align: center; padding: 50px; color: #999; }
+        .workshop-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-right: 5px; }
+        .workshop-metal { background: #e6f7ff; color: #1890ff; }
+        .workshop-wood { background: #fff7e6; color: #fa8c16; }
+        .workshop-seafood { background: #f6ffed; color: #52c41a; }
+        .progress-bar { width: 100%; height: 20px; background: #f0f0f0; border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #52c41a; transition: width 0.3s; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .stat-card h3 { font-size: 32px; color: #1890ff; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏭 龙时汇达ERP系统</h1>
+        <span>生产管理模块 v2.0</span>
+    </div>
+    <div class="nav">
+        <a href="/">🏠 首页</a>
+        <a href="/customers.html">👥 客户管理</a>
+        <a href="/sales-full.html">💰 销售管理</a>
+        <a href="/production-full.html" class="active">🏭 生产管理</a>
+        <a href="/warehouse-full.html">📦 仓库管理</a>
+    </div>
+    <div class="container">
+        <div class="stats">
+            <div class="stat-card">
+                <h3 id="statTotal">0</h3>
+                <p>生产订单</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="statWaiting" style="color:#1890ff;">0</h3>
+                <p>待排产</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="statProducing" style="color:#fa8c16;">0</h3>
+                <p>生产中</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="statCompleted" style="color:#52c41a;">0</h3>
+                <p>已完成</p>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('orders')">📋 生产订单</div>
+            <div class="tab" onclick="switchTab('workorders')">🔧 车间工单</div>
+        </div>
+
+        <!-- 生产订单 -->
+        <div id="ordersPanel" class="panel">
+            <div class="card">
+                <div class="toolbar">
+                    <button class="btn-success" onclick="openOrderModal()">➕ 新建生产订单</button>
+                    <input type="text" id="orderSearch" placeholder="搜索订单号/客户">
+                    <select id="orderStatus">
+                        <option value="">全部状态</option>
+                        <option value="待排产">待排产</option>
+                        <option value="生产中">生产中</option>
+                        <option value="已完成">已完成</option>
+                    </select>
+                    <button onclick="loadOrders()">🔍 查询</button>
+                    <button onclick="exportProductionOrders()">📥 导出Excel</button>
+                    <button onclick="document.getElementById('importFile').click()">📤 导入Excel</button>
+                    <input type="file" id="importFile" accept=".xlsx" style="display:none" onchange="importProductionOrders(this)">
+                </div>
+                <div id="orderTable"><div class="loading">加载中...</div></div>
+            </div>
+        </div>
+
+        <!-- 车间工单 -->
+        <div id="workordersPanel" class="panel" style="display:none;">
+            <div class="card">
+                <div class="toolbar">
+                    <select id="workorderWorkshop">
+                        <option value="">全部车间</option>
+                        <option value="金属车间">金属车间</option>
+                        <option value="木质车间">木质车间</option>
+                        <option value="海鲜池车间">海鲜池车间</option>
+                    </select>
+                    <button onclick="loadWorkorders()">🔍 查询</button>
+                </div>
+                <div id="workorderTable"><div class="loading">加载中...</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建订单模态框 -->
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新建生产订单</h3>
+                <span class="close-btn" onclick="closeModal('orderModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>客户 *</label>
+                    <select id="orderCustomer">
+                        <option value="">请选择客户</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>产品 *</label>
+                    <select id="orderProduct">
+                        <option value="">请选择产品</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>数量 *</label>
+                    <input type="number" id="orderQuantity" min="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label>优先级</label>
+                    <select id="orderPriority">
+                        <option value="普通">普通</option>
+                        <option value="加急">加急</option>
+                        <option value="VIP优先">VIP优先</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>交付日期</label>
+                    <input type="date" id="orderDelivery">
+                </div>
+                <div class="form-group">
+                    <label>特殊要求</label>
+                    <textarea id="orderSpecial" placeholder="客户特殊要求..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModal('orderModal')">取消</button>
+                <button class="btn-success" onclick="saveOrder()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = '/api';
+        let currentTab = 'orders';
+
+        window.onload = function() {
+            loadCustomers();
+            loadProducts();
+            loadOrders();
+            loadWorkorders();
+        };
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+            document.getElementById(tab + 'Panel').style.display = 'block';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        async function loadCustomers() {
+            try {
+                const res = await fetch(`${API}/customers`);
+                const data = await res.json();
+                if (data.success) {
+                    const select = document.getElementById('orderCustomer');
+                    select.innerHTML = '<option value="">请选择客户</option>' +
+                        data.data.customers.map(c => `<option value="${c._id}">${c.name}</option>`).join('');
+                }
+            } catch (e) { console.error('加载客户失败:', e); }
+        }
+
+        async function loadProducts() {
+            try {
+                const res = await fetch(`${API}/products`);
+                const data = await res.json();
+                if (data.success) {
+                    const select = document.getElementById('orderProduct');
+                    select.innerHTML = '<option value="">请选择产品</option>' +
+                        data.data.products.map(p => `<option value="${p._id}">${p.name}</option>`).join('');
+                }
+            } catch (e) { console.error('加载产品失败:', e); }
+        }
+
+        async function loadOrders() {
+            const container = document.getElementById('orderTable');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const res = await fetch(`${API}/production/orders`);
+                const data = await res.json();
+                if (data.success) {
+                    renderOrders(data.data.orders);
+                    updateStats(data.data.orders);
+                } else {
+                    container.innerHTML = '<div class="empty">暂无订单数据</div>';
+                }
+            } catch (error) {
+                container.innerHTML = '<div class="empty">加载失败：' + error.message + '</div>';
+            }
+        }
+
+        function renderOrders(orders) {
+            const container = document.getElementById('orderTable');
+            if (!orders || orders.length === 0) {
+                container.innerHTML = '<div class="empty">暂无订单数据</div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>订单号</th>
+                            <th>客户</th>
+                            <th>产品</th>
+                            <th>数量</th>
+                            <th>优先级</th>
+                            <th>状态</th>
+                            <th>进度</th>
+                            <th>交付日期</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${orders.map(o => `
+                            <tr>
+                                <td>${o.orderNo || '-'}</td>
+                                <td>${o.customerName || '-'}</td>
+                                <td>${o.productName || '-'}</td>
+                                <td>${o.quantity || 0}</td>
+                                <td>${o.priority || '普通'}</td>
+                                <td><span class="tag tag-${getStatusClass(o.status)}">${o.status || '待排产'}</span></td>
+                                <td>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width:${getProgress(o)}%"></div>
+                                    </div>
+                                    ${getProgress(o)}%
+                                </td>
+                                <td>${o.deliveryDate ? new Date(o.deliveryDate).toLocaleDateString() : '-'}</td>
+                                <td>
+                                    <button class="btn" onclick="viewOrder('${o._id}')">查看</button>
+                                    ${o.status === '待排产' ? `<button class="btn btn-success" onclick="scheduleOrder('${o._id}')">排产</button>` : ''}
+                                    ${o.status === '生产中' ? `<button class="btn btn-warning" onclick="updateProgress('${o._id}')">更新进度</button>` : ''}
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function updateStats(orders) {
+            document.getElementById('statTotal').textContent = orders.length;
+            document.getElementById('statWaiting').textContent = orders.filter(o => o.status === '待排产').length;
+            document.getElementById('statProducing').textContent = orders.filter(o => o.status === '生产中').length;
+            document.getElementById('statCompleted').textContent = orders.filter(o => o.status === '已完成').length;
+        }
+
+        async function loadWorkorders() {
+            const container = document.getElementById('workorderTable');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const res = await fetch(`${API}/production/workorders`);
+                const data = await res.json();
+                if (data.success && data.data && data.data.length > 0) {
+                    renderWorkorders(data.data);
+                } else {
+                    container.innerHTML = '<div class="empty">暂无工单数据</div>';
+                }
+            } catch (error) {
+                container.innerHTML = '<div class="empty">加载失败：' + error.message + '</div>';
+            }
+        }
+
+        function renderWorkorders(workorders) {
+            const container = document.getElementById('workorderTable');
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>工单号</th>
+                            <th>车间</th>
+                            <th>产品</th>
+                            <th>数量</th>
+                            <th>状态</th>
+                            <th>进度</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${workorders.map(w => `
+                            <tr>
+                                <td>${w.workorderNo || '-'}</td>
+                                <td><span class="workshop-badge workshop-${getWorkshopClass(w.workshop)}">${w.workshop || '-'}</span></td>
+                                <td>${w.productName || '-'}</td>
+                                <td>${w.quantity || 0}</td>
+                                <td><span class="tag tag-${getStatusClass(w.status)}">${w.status || '待开始'}</span></td>
+                                <td>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width:${w.progress || 0}%"></div>
+                                    </div>
+                                    ${w.progress || 0}%
+                                </td>
+                                <td>
+                                    <button class="btn" onclick="viewWorkorder('${w._id}')">查看</button>
+                                    ${w.status !== '已完成' ? `<button class="btn btn-success" onclick="updateWorkorder('${w._id}')">更新</button>` : ''}
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function openOrderModal() {
+            document.getElementById('orderModal').style.display = 'block';
+        }
+
+        async function saveOrder() {
+            const customerId = document.getElementById('orderCustomer').value;
+            const productId = document.getElementById('orderProduct').value;
+            const quantity = document.getElementById('orderQuantity').value;
+            
+            if (!customerId) { alert('请选择客户'); return; }
+            if (!productId) { alert('请选择产品'); return; }
+            if (!quantity || quantity < 1) { alert('请输入有效数量'); return; }
+
+            const order = {
+                customerId: customerId,
+                productId: productId,
+                quantity: parseInt(quantity),
+                priority: document.getElementById('orderPriority').value,
+                deliveryDate: document.getElementById('orderDelivery').value,
+                specialRequirements: document.getElementById('orderSpecial').value
+            };
+
+            try {
+                const res = await fetch(`${API}/production/orders`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(order)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert('生产订单创建成功！');
+                    closeModal('orderModal');
+                    loadOrders();
+                } else {
+                    alert('创建失败：' + data.message);
+                }
+            } catch (e) {
+                alert('创建失败：' + e.message);
+            }
+        }
+
+        function getStatusClass(status) {
+            const map = { '待排产': 'waiting', '生产中': 'producing', '已完成': 'completed', '待开始': 'waiting', '进行中': 'producing' };
+            return map[status] || 'waiting';
+        }
+
+        function getWorkshopClass(workshop) {
+            const map = { '金属车间': 'metal', '木质车间': 'wood', '海鲜池车间': 'seafood' };
+            return map[workshop] || 'metal';
+        }
+
+        function getProgress(order) {
+            if (!order.workOrders || order.workOrders.length === 0) return 0;
+            const total = order.workOrders.reduce((sum, w) => sum + (w.progress || 0), 0);
+            return Math.round(total / order.workOrders.length);
+        }
+
+        function viewOrder(id) { alert('查看订单: ' + id); }
+        function viewWorkorder(id) { alert('查看工单: ' + id); }
+        function scheduleOrder(id) { 
+            if (confirm('确认对该订单进行排产？')) {
+                alert('排产功能开发中...');
+            }
+        }
+        function updateProgress(id) { alert('更新进度: ' + id); }
+        function updateWorkorder(id) { alert('更新工单: ' + id); }
+
+        // 导出生产订单
+        function exportProductionOrders() {
+            window.open('/api/production/export/orders', '_blank');
+        }
+
+        // 导入生产订单
+        function importProductionOrders(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('/api/production/import/orders', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('导入成功！');
+                    loadOrders();
+                } else {
+                    alert('导入失败: ' + data.message);
+                }
+            })
+            .catch(err => {
+                alert('导入失败: ' + err.message);
+            });
+            
+            input.value = '';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>龙时汇达 - 仓库管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; }
+        .header { background: #1890ff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .nav { background: white; padding: 0 30px; border-bottom: 1px solid #e8e8e8; }
+        .nav a { display: inline-block; padding: 15px 20px; color: #666; text-decoration: none; }
+        .nav a:hover, .nav a.active { color: #1890ff; border-bottom: 2px solid #1890ff; }
+        .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .toolbar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .toolbar input, .toolbar select { padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; }
+        .toolbar button { padding: 8px 16px; background: #1890ff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-success { background: #52c41a !important; }
+        .btn-warning { background: #faad14 !important; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e8e8e8; }
+        th { background: #fafafa; font-weight: 500; color: #666; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+        .tag-normal { background: #e6f7ff; color: #1890ff; }
+        .tag-warning { background: #fff7e6; color: #fa8c16; }
+        .tag-danger { background: #fff1f0; color: #f5222d; }
+        .btn { padding: 4px 12px; border: 1px solid #d9d9d9; background: white; border-radius: 4px; cursor: pointer; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #e8e8e8; }
+        .tab { padding: 10px 20px; cursor: pointer; border-bottom: 2px solid transparent; }
+        .tab.active { color: #1890ff; border-bottom-color: #1890ff; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { background: white; width: 90%; max-width: 600px; margin: 50px auto; border-radius: 8px; }
+        .modal-header { padding: 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; }
+        .modal-body { padding: 20px; }
+        .modal-footer { padding: 20px; border-top: 1px solid #e8e8e8; text-align: right; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; }
+        .form-group input, .form-group select { width: 100%; padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; }
+        .close-btn { font-size: 24px; cursor: pointer; }
+        .loading { text-align: center; padding: 50px; color: #999; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; text-align: center; }
+        .stat-card h3 { font-size: 32px; color: #1890ff; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏭 龙时汇达ERP系统</h1>
+        <span>仓库管理模块 v2.0</span>
+    </div>
+    <div class="nav">
+        <a href="/">🏠 首页</a>
+        <a href="/customers.html">👥 客户管理</a>
+        <a href="/sales-full.html">💰 销售管理</a>
+        <a href="/production-full.html">🏭 生产管理</a>
+        <a href="/warehouse-full.html" class="active">📦 仓库管理</a>
+    </div>
+    <div class="container">
+        <div class="stats">
+            <div class="stat-card"><h3 id="statTotal">0</h3><p>库存总项</p></div>
+            <div class="stat-card"><h3 id="statNormal" style="color:#52c41a;">0</h3><p>库存正常</p></div>
+            <div class="stat-card"><h3 id="statWarning" style="color:#fa8c16;">0</h3><p>库存预警</p></div>
+            <div class="stat-card"><h3 id="statDanger" style="color:#f5222d;">0</h3><p>库存不足</p></div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('inventory')">📦 库存管理</div>
+            <div class="tab" onclick="switchTab('stockin')">📥 入库管理</div>
+            <div class="tab" onclick="switchTab('stockout')">📤 出库管理</div>
+        </div>
+
+        <div id="inventoryPanel" class="panel">
+            <div class="card">
+                <div class="toolbar">
+                    <button class="btn-success" onclick="openStockinModal()">📥 入库</button>
+                    <button class="btn-warning" onclick="openStockoutModal()">📤 出库</button>
+                    <button onclick="loadInventory()">🔄 刷新</button>
+                </div>
+                <div id="inventoryTable"><div class="loading">加载中...</div></div>
+            </div>
+        </div>
+
+        <div id="stockinPanel" class="panel" style="display:none;">
+            <div class="card">
+                <div class="toolbar">
+                    <button class="btn-success" onclick="openStockinModal()">➕ 新建入库</button>
+                    <button onclick="loadStockin()">🔄 刷新</button>
+                </div>
+                <div id="stockinTable"><div class="loading">加载中...</div></div>
+            </div>
+        </div>
+
+        <div id="stockoutPanel" class="panel" style="display:none;">
+            <div class="card">
+                <div class="toolbar">
+                    <button class="btn-warning" onclick="openStockoutModal()">➕ 新建出库</button>
+                    <button onclick="loadStockout()">🔄 刷新</button>
+                </div>
+                <div id="stockoutTable"><div class="loading">加载中...</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 入库模态框 -->
+    <div id="stockinModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>入库操作</h3>
+                <span class="close-btn" onclick="closeModal('stockinModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>入库类型</label>
+                    <select id="stockinType">
+                        <option value="采购入库">采购入库</option>
+                        <option value="生产入库">生产入库</option>
+                        <option value="退货入库">退货入库</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>仓库 *</label>
+                    <select id="stockinWarehouse"></select>
+                </div>
+                <div class="form-group">
+                    <label>物料名称 *</label>
+                    <input type="text" id="stockinMaterial" placeholder="输入物料名称">
+                </div>
+                <div class="form-group">
+                    <label>数量 *</label>
+                    <input type="number" id="stockinQuantity" min="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <input type="text" id="stockinRemark" placeholder="备注信息">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModal('stockinModal')">取消</button>
+                <button class="btn-success" onclick="saveStockin()">确认入库</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 出库模态框 -->
+    <div id="stockoutModal" class="    <div id="stockoutModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>出库操作</h3>
+                <span class="close-btn" onclick="closeModal('stockoutModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>出库类型</label>
+                    <select id="stockoutType">
+                        <option value="销售出库">销售出库</option>
+                        <option value="生产领料">生产领料</option>
+                        <option value="调拨出库">调拨出库</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>仓库 *</label>
+                    <select id="stockoutWarehouse"></select>
+                </div>
+                <div class="form-group">
+                    <label>物料名称 *</label>
+                    <input type="text" id="stockoutMaterial" placeholder="输入物料名称">
+                </div>
+                <div class="form-group">
+                    <label>数量 *</label>
+                    <input type="number" id="stockoutQuantity" min="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <input type="text" id="stockoutRemark" placeholder="备注信息">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModal('stockoutModal')">取消</button>
+                <button class="btn-warning" onclick="saveStockout()">确认出库</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = '/api';
+        let currentTab = 'inventory';
+
+        window.onload = function() {
+            loadWarehouses();
+            loadInventory();
+        };
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+            document.getElementById(tab + 'Panel').style.display = 'block';
+            if (tab === 'stockin') loadStockin();
+            if (tab === 'stockout') loadStockout();
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        async function loadWarehouses() {
+            try {
+                const res = await fetch(`${API}/warehouse/warehouses`);
+                const data = await res.json();
+                if (data.success) {
+                    const options = data.data.map(w => `<option value="${w._id}">${w.name}</option>`).join('');
+                    document.getElementById('stockinWarehouse').innerHTML = options;
+                    document.getElementById('stockoutWarehouse').innerHTML = options;
+                }
+            } catch (e) { console.error('加载仓库失败:', e); }
+        }
+
+        async function loadInventory() {
+            const container = document.getElementById('inventoryTable');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const res = await fetch(`${API}/warehouse/inventory`);
+                const data = await res.json();
+                if (data.success) {
+                    renderInventory(data.data.inventory);
+                    updateStats(data.data.inventory);
+                } else {
+                    container.innerHTML = '<div class="loading">暂无库存数据</div>';
+                }
+            } catch (error) {
+                container.innerHTML = '<div class="loading">加载失败</div>';
+            }
+        }
+
+        function renderInventory(inventory) {
+            const container = document.getElementById('inventoryTable');
+            if (!inventory || inventory.length === 0) {
+                container.innerHTML = '<div class="loading">暂无库存数据</div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>物料名称</th>
+                            <th>仓库</th>
+                            <th>当前库存</th>
+                            <th>安全库存</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${inventory.map(i => `
+                            <tr>
+                                <td>${i.productName || i.materialName || '-'}</td>
+                                <td>${i.warehouseName || '-'}</td>
+                                <td>${i.quantity || 0}</td>
+                                <td>${i.safetyStock || 0}</td>
+                                <td><span class="tag tag-${getStockStatus(i)}">${getStockText(i)}</span></td>
+                                <td>
+                                    <button class="btn" onclick="openStockinModal()">入库</button>
+                                    <button class="btn" onclick="openStockoutModal()">出库</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function updateStats(inventory) {
+            document.getElementById('statTotal').textContent = inventory.length;
+            document.getElementById('statNormal').textContent = inventory.filter(i => i.quantity > i.safetyStock).length;
+            document.getElementById('statWarning').textContent = inventory.filter(i => i.quantity <= i.safetyStock && i.quantity > 0).length;
+            document.getElementById('statDanger').textContent = inventory.filter(i => i.quantity <= 0).length;
+        }
+
+        function getStockStatus(item) {
+            if (item.quantity <= 0) return 'danger';
+            if (item.quantity <= item.safetyStock) return 'warning';
+            return 'normal';
+        }
+
+        function getStockText(item) {
+            if (item.quantity <= 0) return '缺货';
+            if (item.quantity <= item.safetyStock) return '预警';
+            return '正常';
+        }
+
+        async function loadStockin() {
+            const container = document.getElementById('stockinTable');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const res = await fetch(`${API}/warehouse/stock-in`);
+                const data = await res.json();
+                if (data.success && data.data.length > 0) {
+                    renderStockin(data.data);
+                } else {
+                    container.innerHTML = '<div class="loading">暂无入库记录</div>';
+                }
+            } catch (error) {
+                container.innerHTML = '<div class="loading">加载失败</div>';
+            }
+        }
+
+        function renderStockin(records) {
+            const container = document.getElementById('stockinTable');
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>入库单号</th>
+                            <th>类型</th>
+                            <th>物料名称</th>
+                            <th>数量</th>
+                            <th>仓库</th>
+                            <th>操作人</th>
+                            <th>时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${records.map(r => `
+                            <tr>
+                                <td>${r._id}</td>
+                                <td><span class="tag tag-normal">${r.typeName}</span></td>
+                                <td>${r.productName}</td>
+                                <td>${r.quantity}</td>
+                                <td>${r.warehouseName}</td>
+                                <td>${r.operator}</td>
+                                <td>${new Date(r.createdAt).toLocaleString()}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        async function loadStockout() {
+            const container = document.getElementById('stockoutTable');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const res = await fetch(`${API}/warehouse/stock-out`);
+                const data = await res.json();
+                if (data.success && data.data.length > 0) {
+                    renderStockout(data.data);
+                } else {
+                    container.innerHTML = '<div class="loading">暂无出库记录</div>';
+                }
+            } catch (error) {
+                container.innerHTML = '<div class="loading">加载失败</div>';
+            }
+        }
+
+        function renderStockout(records) {
+            const container = document.getElementById('stockoutTable');
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>出库单号</th>
+                            <th>类型</th>
+                            <th>物料名称</th>
+                            <th>数量</th>
+                            <th>仓库</th>
+                            <th>操作人</th>
+                            <th>时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${records.map(r => `
+                            <tr>
+                                <td>${r._id}</td>
+                                <td><span class="tag tag-warning">${r.typeName}</span></td>
+                                <td>${r.productName}</td>
+                                <td>${r.quantity}</td>
+                                <td>${r.warehouseName}</td>
+                                <td>${r.operator}</td>
+                                <td>${new Date(r.createdAt).toLocaleString()}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function openStockinModal() {
+            document.getElementById('stockinModal').style.display = 'block';
+        }
+
+        function openStockoutModal() {
+            document.getElementById('stockoutModal').style.display = 'block';
+        }
+
+        async function saveStockin() {
+            const type = document.getElementById('stockinType').value;
+            const productName = document.getElementById('stockinProduct').value;
+            const quantity = parseInt(document.getElementById('stockinQuantity').value);
+            const warehouseId = document.getElementById('stockinWarehouse').value;
+            const warehouseName = document.getElementById('stockinWarehouse').options[document.getElementById('stockinWarehouse').selectedIndex].text;
+            const supplier = document.getElementById('stockinSupplier').value;
+            const orderNo = document.getElementById('stockinOrder').value;
+            const remark = document.getElementById('stockinRemark').value;
+            
+            if (!productName || !quantity || quantity <= 0) {
+                alert('请填写完整的入库信息');
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API}/warehouse/stock-in`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type,
+                        productId: 'P' + Date.now(),
+                        productName,
+                        quantity,
+                        warehouseId,
+                        warehouseName,
+                        supplier,
+                        orderNo,
+                        remark,
+                        operator: '管理员'
+                    })
+                });
+                
+                const data = await res.json();
+                if (data.success) {
+                    alert('入库成功！');
+                    closeModal('stockinModal');
+                    loadInventory();
+                    loadStockin();
+                    // 清空表单
+                    document.getElementById('stockinProduct').value = '';
+                    document.getElementById('stockinQuantity').value = '';
+                    document.getElementById('stockinSupplier').value = '';
+                    document.getElementById('stockinOrder').value = '';
+                    document.getElementById('stockinRemark').value = '';
+                } else {
+                    alert('入库失败：' + data.message);
+                }
+            } catch (error) {
+                alert('入库失败：' + error.message);
+            }
+        }
+
+        async function saveStockout() {
+            const type = document.getElementById('stockoutType').value;
+            const productName = document.getElementById('stockoutProduct').value;
+            const quantity = parseInt(document.getElementById('stockoutQuantity').value);
+            const warehouseId = document.getElementById('stockoutWarehouse').value;
+            const warehouseName = document.getElementById('stockoutWarehouse').options[document.getElementById('stockoutWarehouse').selectedIndex].text;
+            const customer = document.getElementById('stockoutCustomer').value;
+            const orderNo = document.getElementById('stockoutOrder').value;
+            const remark = document.getElementById('stockoutRemark').value;
+            
+            if (!productName || !quantity || quantity <= 0) {
+                alert('请填写完整的出库信息');
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API}/warehouse/stock-out`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type,
+                        productId: 'P' + Date.now(),
+                        productName,
+                        quantity,
+                        warehouseId,
+                        warehouseName,
+                        customer,
+                        orderNo,
+                        remark,
+                        operator: '管理员'
+                    })
+                });
+                
+                const data = await res.json();
+                if (data.success) {
+                    alert('出库成功！');
+                    closeModal('stockoutModal');
+                    loadInventory();
+                    loadStockout();
+                    // 清空表单
+                    document.getElementById('stockoutProduct').value = '';
+                    document.getElementById('stockoutQuantity').value = '';
+                    document.getElementById('stockoutCustomer').value = '';
+                    document.getElementById('stockoutOrder').value = '';
+                    document.getElementById('stockoutRemark').value = '';
+                } else {
+                    alert('出库失败：' + data.message);
+                }
+            } catch (error) {
+                alert('出库失败：' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

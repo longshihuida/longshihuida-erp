@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品详情 - 龙时汇达ERP</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; }
+        .header { background: #1890ff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; }
+        .nav { background: white; padding: 0 30px; border-bottom: 1px solid #e8e8e8; }
+        .nav a { display: inline-block; padding: 15px 20px; color: #666; text-decoration: none; }
+        .nav a:hover, .nav a.active { color: #1890ff; border-bottom: 2px solid #1890ff; }
+        .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+        .back-link { margin-bottom: 20px; }
+        .back-link a { color: #1890ff; text-decoration: none; }
+        .product-header { background: white; border-radius: 8px; padding: 30px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .product-title { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+        .product-title h2 { font-size: 24px; color: #333; }
+        .product-code { color: #999; font-size: 14px; margin-top: 5px; }
+        .product-meta { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+        .meta-item label { display: block; color: #999; font-size: 12px; margin-bottom: 5px; }
+        .meta-item value { display: block; color: #333; font-size: 14px; }
+        .meta-item .price { color: #f5222d; font-size: 20px; font-weight: bold; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; background: #e6f7ff; color: #1890ff; }
+        .tag-green { background: #f6ffed; color: #52c41a; }
+        .info-card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .info-card h3 { font-size: 16px; color: #333; margin-bottom: 15px; border-bottom: 2px solid #1890ff; padding-bottom: 10px; }
+        .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .info-item { display: flex; flex-direction: column; }
+        .info-item label { color: #999; font-size: 12px; margin-bottom: 5px; }
+        .info-item value { color: #333; font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f5f5f5; font-weight: normal; color: #666; }
+        .loading { text-align: center; padding: 50px; color: #999; }
+        .error { text-align: center; padding: 50px; color: #f5222d; }
+        .btn { padding: 8px 16px; border: 1px solid #d9d9d9; background: white; border-radius: 4px; cursor: pointer; }
+        .btn-primary { background: #1890ff; color: white; border-color: #1890ff; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏭 龙时汇达ERP系统</h1>
+        <span>产品详情</span>
+    </div>
+    <div class="nav">
+        <a href="/">🏠 首页</a>
+        <a href="/product-library.html">📦 产品库</a>
+        <a href="/customers.html">👥 客户管理</a>
+        <a href="/sales-full.html">💰 销售管理</a>
+        <a href="/production-full.html">🏭 生产管理</a>
+        <a href="/warehouse-full.html">📦 仓库管理</a>
+    </div>
+    <div class="container">
+        <div class="back-link">
+            <a href="product-library.html">← 返回产品列表</a>
+        </div>
+        <div id="productContainer"><div class="loading">加载中...</div></div>
+    </div>
+
+    <script>
+        const API = '/api';
+        const productId = new URLSearchParams(window.location.search).get('id');
+
+        if (!productId) {
+            document.getElementById('productContainer').innerHTML = '<div class="error">错误：未指定产品ID</div>';
+        } else {
+            fetch(`${API}/products/${productId}`)
+                .then(res => res.json())
+                .then(result => {
+                    if (result.success && result.data) {
+                        const p = result.data;
+                        const price = p.priceInfo || {};
+                        const bv = p.businessView || {};
+                        const wv = p.workshopView || {};
+                        const sv = p.shippingView || {};
+                        
+                        let html = `
+                            <div class="product-header">
+                                <div class="product-title">
+                                    <div>
+                                        <h2>${p.name}</h2>
+                                        <div class="product-code">产品编号：${p.code}</div>
+                                    </div>
+                                    <button class="btn btn-primary" onclick="window.location.href='product-form.html?id=${p._id}'">✏️ 编辑</button>
+                                </div>
+                                <div class="product-meta">
+                                    <div class="meta-item">
+                                        <label>产品分类</label>
+                                        <value>${p.category} > ${p.subCategory || '-'}</value>
+                                    </div>
+                                    <div class="meta-item">
+                                        <label>产品类型</label>
+                                        <value><span class="tag">${p.type}</span></value>
+                                    </div>
+                                    <div class="meta-item">
+                                        <label>状态</label>
+                                        <value><span class="tag tag-green">${p.status}</span></value>
+                                    </div>
+                                    <div class="meta-item">
+                                        <label>参考价格</label>
+                                        <value class="price">¥${price.minPrice || 0} - ${price.maxPrice || 0}</value>
+                                    </div>
+                                    <div class="meta-item">
+                                        <label>成本价</label>
+                                        <value>¥${price.costPrice || '-'}</value>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-card">
+                                <h3>📋 业务端信息</h3>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <label>大致尺寸</label>
+                                        <value>${bv.approximateSize?.length || '-'} × ${bv.approximateSize?.width || '-'} × ${bv.approximateSize?.height || '-'} ${bv.approximateSize?.unit || 'mm'}</value>
+                                    </div>
+                                    <div class="info-item">
+                                        <label>产品描述</label>
+                                        <value>${bv.description || '-'}</value>
+                                    </div>
+                                    <div class="info-item">
+                                        <label>卖点</label>
+                                        <value>${bv.sellingPoints?.join(', ') || '-'}</value>
+                                    </div>
+                                    <div class="info-item">
+                                        <label>材质</label>
+                                        <value>${p.attributes?.find(a => a.name === '材质')?.value || '-'}</value>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-card">
+                                <h3>🔧 车间端信息</h3>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <label>详细尺寸</label>
+                                        <value>${wv.detailSize?.length || '-'} × ${wv.detailSize?.width || '-'} × ${wv.detailSize?.height || '-'} ${wv.detailSize?.unit || 'mm'} (公差${wv.detailSize?.tolerance || '-'})</value>
+                                    </div>
+                                    <div class="info-item">
+                                        <label>质量标准</label>
+                                        <value>${wv.qualityStandard || '-'}</value>
+                                    </div>
+                                </div>
+                                <h4 style="margin: 15px 0 10px 0; color: #666;">📐 设计图纸</h4>
+                                <div style="margin-bottom: 15px;">
+                                    ${(wv.drawings || []).map(d => `
+                                        <div style="display: inline-block; margin-right: 20px; margin-bottom: 10px; padding: 10px; border: 1px solid #e8e8e8; border-radius: 4px;">
+                                            <div style="font-weight: bold; margin-bottom: 5px;">${d.name} (${d.version})</div>
+                                            <div style="font-size: 12px; color: #666;">
+                                                <a href="${d.pdfUrl}" target="_blank" style="color: #1890ff;">📄 PDF</a>
+                                                ${d.dwgUrl ? `| <a href="${d.dwgUrl}" style="color: #1890ff;">📐 DWG</a>` : ''}
+                                            </div>
+                                        </div>
+                                    `).join('') || '<div style="color: #999;">暂无图纸</div>'}
+                                </div>
+                                <h4 style="margin: 15px 0 10px 0; color: #666;">BOM物料清单</h4>
+                                <table>
+                                    <thead><tr><th>物料名称</th><th>规格</th><th>数量</th><th>单位</th></tr></thead>
+                                    <tbody>
+                                        ${(wv.bom || []).map(item => `<tr><td>${item.name}</td><td>${item.spec}</td><td>${item.quantity}</td><td>${item.unit}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#999;">暂无数据</td></tr>'}
+                                    </tbody>
+                                </table>
+                                <h4 style="margin: 15px 0 10px 0; color: #666;">工艺路线</h4>
+                                <table>
+                                    <thead><tr><th>序号</th><th>工序</th><th>设备</th><th>标准工时</th></tr></thead>
+                                    <tbody>
+                                        ${(wv.processRoute || []).map(item => `<tr><td>${item.seq}</td><td>${item.name}</td><td>${item.device}</td><td>${item.standardTime}分钟</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#999;">暂无数据</td></tr>'}
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="info-card">
+                                <h3>📦 发货端信息</h3>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <label>包装材料</label>
+                                        <value>${sv.packaging?.material || '-'}</value>
+                                    </div>
+                                    <div class="info-item">
+                                        <label>包装方式</label>
+                                        <value>${sv.packaging?.method || '-'}</value>
+                                    </div>
+                                </div>
+                                <h4 style="margin: 15px 0 10px 0; color: #666;">拆件清单</h4>
+                                <table>
+                                    <thead><tr><th>序号</th><th>部件名称</th><th>数量</th></tr></thead>
+                                    <tbody>
+                                        ${(sv.parts || []).map(item => `<tr><td>${item.seq}</td><td>${item.name}</td><td>${item.quantity}</td></tr>`).join('') || '<tr><td colspan="3" style="text-align:center;color:#999;">暂无数据</td></tr>'}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                        document.getElementById('productContainer').innerHTML = html;
+                    } else {
+                        document.getElementById('productContainer').innerHTML = '<div class="error">产品不存在</div>';
+                    }
+                })
+                .catch(err => {
+                    document.getElementById('productContainer').innerHTML = '<div class="error">加载失败: ' + err.message + '</div>';
+                });
+        }
+    </script>
+</body>
+</html>

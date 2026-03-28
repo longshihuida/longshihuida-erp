@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仓储管理 - 龙时汇达ERP系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; }
+        .header { background: #1890ff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .user-info a { color: white; text-decoration: none; }
+        .nav { background: white; padding: 0 30px; border-bottom: 1px solid #e8e8e8; }
+        .nav a { display: inline-block; padding: 15px 20px; color: #666; text-decoration: none; border-bottom: 2px solid transparent; }
+        .nav a:hover, .nav a.active { color: #1890ff; border-bottom-color: #1890ff; }
+        .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .card h2 { font-size: 16px; margin-bottom: 15px; color: #333; border-bottom: 2px solid #1890ff; padding-bottom: 10px; }
+        .toolbar { display: flex; gap: 10px; margin-bottom: 20px; }
+        .toolbar input, .toolbar select { padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; }
+        .toolbar button { padding: 8px 16px; background: #1890ff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .toolbar button:hover { background: #40a9ff; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e8e8e8; }
+        th { background: #fafafa; font-weight: 500; color: #666; }
+        tr:hover { background: #f5f5f5; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+        .tag-blue { background: #e6f7ff; color: #1890ff; }
+        .tag-green { background: #f6ffed; color: #52c41a; }
+        .tag-orange { background: #fff7e6; color: #fa8c16; }
+        .tag-red { background: #fff1f0; color: #f5222d; }
+        .btn { padding: 4px 12px; border: 1px solid #d9d9d9; background: white; border-radius: 4px; cursor: pointer; font-size: 13px; }
+        .btn-primary { background: #1890ff; color: white; border-color: #1890ff; }
+        .btn-danger { background: #ff4d4f; color: white; border-color: #ff4d4f; }
+        .loading { text-align: center; padding: 50px; color: #999; }
+        .error { text-align: center; padding: 50px; color: #f5222d; }
+        .tabs { display: flex; border-bottom: 1px solid #e8e8e8; margin-bottom: 20px; }
+        .tabs button { padding: 12px 24px; background: none; border: none; cursor: pointer; font-size: 14px; color: #666; }
+        .tabs button.active { color: #1890ff; border-bottom: 2px solid #1890ff; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏭 龙时汇达ERP系统</h1>
+        <div class="user-info">
+            <span>欢迎，管理员</span>
+            <a href="login.html">退出</a>
+        </div>
+    </div>
+    <div class="nav">
+        <a href="index.html">📦 产品库</a>
+        <a href="customers.html">👥 客户管理</a>
+        <a href="sales.html">💰 销售管理</a>
+        <a href="production.html">🏭 生产管理</a>
+        <a href="warehouse.html" class="active">📋 仓储管理</a>
+    </div>
+    <div class="container">
+        <div class="tabs">
+            <button class="active" onclick="showTab('inventory')">📦 库存管理</button>
+            <button onclick="showTab('stockIn')">📥 入库管理</button>
+            <button onclick="showTab('stockOut')">📤 出库管理</button>
+            <button onclick="showTab('warehouse')">🏭 仓库设置</button>
+        </div>
+
+        <!-- 库存管理 -->
+        <div id="inventoryTab" class="tab-content active">
+            <div class="card">
+                <h2>库存查询</h2>
+                <div class="toolbar">
+                    <input type="text" id="inventorySearch" placeholder="搜索产品名称/编码">
+                    <select id="warehouseFilter">
+                        <option value="">全部仓库</option>
+                    </select>
+                    <select id="categoryFilter">
+                        <option value="">全部分类</option>
+                        <option value="金属原料">金属原料</option>
+                        <option value="木质原料">木质原料</option>
+                        <option value="成品">成品</option>
+                    </select>
+                    <button onclick="loadInventory()">🔍 查询</button>
+                </div>
+                <div id="inventoryTable">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 入库管理 -->
+        <div id="stockInTab" class="tab-content">
+            <div class="card">
+                <h2>入库记录</h2>
+                <div class="toolbar">
+                    <select id="stockInTypeFilter">
+                        <option value="">全部类型</option>
+                        <option value="purchase">采购入库</option>
+                        <option value="production">生产入库</option>
+                        <option value="return">退货入库</option>
+                    </select>
+                    <button onclick="loadStockInRecords()">🔍 查询</button>
+                    <button class="btn-primary" onclick="alert('入库单功能开发中')">➕ 新建入库单</button>
+                </div>
+                <div id="stockInTable">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 出库管理 -->
+        <div id="stockOutTab" class="tab-content">
+            <div class="card">
+                <h2>出库记录</h2>
+                <div class="toolbar">
+                    <select id="stockOutTypeFilter">
+                        <option value="">全部类型</option>
+                        <option value="sales">销售出库</option>
+                        <option value="production">生产领料</option>
+                        <option value="transfer">调拨出库</option>
+                    </select>
+                    <button onclick="loadStockOutRecords()">🔍 查询</button>
+                    <button class="btn-primary" onclick="alert('出库单功能开发中')">➕ 新建出库单</button>
+                </div>
+                <div id="stockOutTable">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 仓库设置 -->
+        <div id="warehouseTab" class="tab-content">
+            <div class="card">
+                <h2>仓库列表</h2>
+                <div id="warehouseTable">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    </div>
+
+    <script>
+        const API = "/api";
+        
+        window.onload = function() {
+            loadWarehouses();
+            loadInventory();
+            loadStockInRecords();
+            loadStockOutRecords();
+        };
+        
+        // 切换标签页
+        function showTab(tab) {
+            document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+        }
+        
+        // 加载仓库列表
+        async function loadWarehouses() {
+            try {
+                const response = await fetch(`${API}/warehouse/warehouses`);
+                const result = await
